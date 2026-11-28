@@ -1,6 +1,5 @@
 import 'outcome.dart';
 import 'program_message.dart';
-import 'progress.dart';
 
 /// [json] as a `Map<String, Object?>`, or a [FormatException] naming
 /// [field].
@@ -59,40 +58,11 @@ Outcome<O> decodeOutcome<O>(
   };
 }
 
-// Progress
+// ProgramMessage<P, O>
 
-Object? encodeProgress(Progress progress) => switch (progress) {
-  Printed(:final channel, :final text) => {
-    'kind': 'printed',
-    'channel': channel.name,
-    'text': text,
-  },
-  ReplyArriving(:final text) => {'kind': 'replyArriving', 'text': text},
-};
-
-Progress decodeProgress(Object? json, [String field = 'progress']) {
-  final map = _object(json, field);
-  // wire-ok: this is the wire; decodeX pairs with encodeX above
-  return switch (map['kind']) {
-    // wire-ok: this is the wire; decodeX pairs with encodeX above
-    'printed' => Printed(switch (map['channel']) {
-      'stdout' => Channel.stdout,
-      'stderr' => Channel.stderr,
-      final other => throw FormatException(
-        '$field.channel: not "stdout" or "stderr" ($other)',
-      ),
-    }, _string(map['text'], '$field.text')),
-    'replyArriving' => ReplyArriving(_string(map['text'], '$field.text')),
-    final other => throw FormatException(
-      '$field.kind: not "printed" or "replyArriving" ($other)',
-    ),
-  };
-}
-
-// ProgramMessage<O>
-
-Object? encodeProgramMessage<O>(
-  ProgramMessage<O> message,
+Object? encodeProgramMessage<P, O>(
+  ProgramMessage<P, O> message,
+  Object? Function(P progress) encodeProgress,
   Object? Function(O output) encodeOutput,
 ) => switch (message) {
   Reported(:final progress) => {
@@ -105,8 +75,9 @@ Object? encodeProgramMessage<O>(
   },
 };
 
-ProgramMessage<O> decodeProgramMessage<O>(
+ProgramMessage<P, O> decodeProgramMessage<P, O>(
   Object? json,
+  P Function(Object? json, String field) decodeProgress,
   O Function(Object? json, String field) decodeOutput, [
   String field = 'programMessage',
 ]) {
