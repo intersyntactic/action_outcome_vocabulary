@@ -1,9 +1,10 @@
-name: is_action_outcome_vocabulary
+name: is_outcome_vocabulary
 description: >-
-  What an action gives back: progress while it is underway, then one
-  Outcome (it ran, nothing ran, or it stopped partway), with their JSON.
+  What became of an action: it ran, nothing ran, or it stopped partway, and
+  the message that carries a driver's reports and then its outcome over a
+  wire, with their JSON.
 version: 0.1.0
-repository: https://github.com/intersyntactic/action_outcome_vocabulary
+repository: https://github.com/intersyntactic/outcome_vocabulary
 
 environment:
   sdk: ^3.13.0

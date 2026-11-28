@@ -1,4 +1,4 @@
-import 'package:is_action_outcome_vocabulary/is_action_outcome_vocabulary.dart';
+import 'package:is_outcome_vocabulary/is_outcome_vocabulary.dart';
 import 'package:test/test.dart';
 
 Object? _encodeText(String output) => output;
@@ -68,73 +68,69 @@ void main() {
     });
   });
 
-  group('Progress', () {
-    test('round-trips Printed', () {
-      final decoded = decodeProgress(
-        encodeProgress(const Printed(Channel.stderr, 'oops')),
-      ) as Printed;
-      expect(decoded.channel, Channel.stderr);
-      expect(decoded.text, 'oops');
-    });
-
-    test('round-trips ReplyArriving', () {
-      final decoded = decodeProgress(
-        encodeProgress(const ReplyArriving('hi')),
-      ) as ReplyArriving;
-      expect(decoded.text, 'hi');
-    });
-
-    test('refuses an unknown channel', () {
+  group('ProgramMessage', () {
+    test('a report is this JSON, its progress as the caller encodes it', () {
       expect(
-        () => decodeProgress({
-          'kind': 'printed',
-          'channel': 'stdlog',
-          'text': '',
-        }),
-        throwsFormatException,
+        encodeProgramMessage<String, String>(
+          const Reported('hi\n'),
+          _encodeText,
+          _encodeText,
+        ),
+        {'kind': 'reported', 'progress': 'hi\n'},
       );
     });
 
-    test('refuses an unknown kind, naming it', () {
+    test('round-trips Reported', () {
+      final decoded = decodeProgramMessage<String, String>(
+        encodeProgramMessage<String, String>(
+          const Reported('hi\n'),
+          _encodeText,
+          _encodeText,
+        ),
+        _decodeText,
+        _decodeText,
+      );
+      expect((decoded as Reported<String, String>).progress, 'hi\n');
+    });
+
+    test('round-trips Finished', () {
+      final decoded = decodeProgramMessage<String, String>(
+        encodeProgramMessage<String, String>(
+          const Finished(Ran('ok')),
+          _encodeText,
+          _encodeText,
+        ),
+        _decodeText,
+        _decodeText,
+      );
+      final finished = decoded as Finished<String, String>;
+      expect((finished.outcome as Ran<String>).output, 'ok');
+    });
+
+    test('names the field when the progress is bad', () {
       expect(
-        () => decodeProgress({'kind': 'spoken', 'text': ''}),
+        () => decodeProgramMessage<String, String>(
+          {'kind': 'reported', 'progress': 3},
+          _decodeText,
+          _decodeText,
+        ),
         throwsA(
           isA<FormatException>().having(
             (e) => e.message,
             'message',
-            contains('progress.kind'),
+            contains('programMessage.progress'),
           ),
         ),
       );
     });
-  });
-
-  group('ProgramMessage', () {
-    test('a printed line is this JSON', () {
-      expect(
-        encodeProgramMessage<String>(
-          const Reported(Printed(Channel.stdout, 'hi\n')),
-          _encodeText,
-        ),
-        {
-          'kind': 'reported',
-          'progress': {'kind': 'printed', 'channel': 'stdout', 'text': 'hi\n'},
-        },
-      );
-    });
-
-    test('round-trips Finished', () {
-      final decoded = decodeProgramMessage<String>(
-        encodeProgramMessage<String>(const Finished(Ran('ok')), _encodeText),
-        _decodeText,
-      );
-      final finished = decoded as Finished<String>;
-      expect((finished.outcome as Ran<String>).output, 'ok');
-    });
 
     test('refuses an unknown kind', () {
       expect(
-        () => decodeProgramMessage<String>({'kind': 'paused'}, _decodeText),
+        () => decodeProgramMessage<String, String>(
+          {'kind': 'paused'},
+          _decodeText,
+          _decodeText,
+        ),
         throwsFormatException,
       );
     });
