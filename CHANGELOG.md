@@ -12,7 +12,9 @@
   the output names its path from the outcome: `output.text`.
 - **Breaking:** `ProgramMessage` (`Reported`, `Finished`) and
   `encodeProgramMessage` / `decodeProgramMessage` are gone, with the driver
-  sockets they framed. A driver still on sockets stays on 0.1.
+  sockets they framed. The airlock still uses them, and every dependent
+  shares the airlock's build directly or through a vocabulary it uses, so
+  each stays on 0.1 until the airlock is off sockets.
 - `NothingRan`'s doc says when a driver may answer it: only if nothing it
   did before stopping is still in the world; otherwise it undoes that
   first or answers `StoppedPartway`.
