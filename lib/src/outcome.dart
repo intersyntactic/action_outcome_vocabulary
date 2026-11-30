@@ -1,6 +1,90 @@
+import 'package:checked_json/checked_json.dart';
+
 /// What became of an action, split on one question: did the world change?
 sealed class Outcome<O> {
   const Outcome();
+
+  /// This outcome's JSON, its output as [outputToJson] makes it. The kind is
+  /// under `kind`; a [StoppedPartway] whose [StoppedPartway.done] is unknown
+  /// carries `done` as null.
+  JsonObject toJson(Object? Function(O output) outputToJson) => switch (this) {
+    Ran(:final output) => .of({
+      'kind': _OutcomeKind.ran.wire,
+      'output': outputToJson(output),
+    }),
+    NothingRan(:final why) => .of({
+      'kind': _OutcomeKind.nothingRan.wire,
+      'why': why,
+    }),
+    StoppedPartway(:final why, :final done) => .of({
+      'kind': _OutcomeKind.stoppedPartway.wire,
+      'why': why,
+      'done': done == null ? null : outputToJson(done),
+    }),
+  };
+
+  /// The outcome [json] holds, its output read by [outputFromJson]. A
+  /// [FormatException] when [json] is not an object, and a
+  /// [JsonFieldException] naming the field when a field is missing, of the
+  /// wrong type, or one this kind does not have.
+  factory Outcome.fromJson(
+    Object? json,
+    O Function(Object? json) outputFromJson,
+  ) {
+    final object =
+        JsonObject.parse(json) ??
+        (throw FormatException('not an outcome: $json'));
+    return object.strictly(
+      (r) => switch (r.oneOf('kind', _OutcomeKind.values, (k) => k.wire)) {
+        _OutcomeKind.ran => Ran(
+          _output('output', r.raw('output'), outputFromJson),
+        ),
+        _OutcomeKind.nothingRan => NothingRan(r.string('why')),
+        _OutcomeKind.stoppedPartway => StoppedPartway(
+          why: r.string('why'),
+          done: switch (r.raw('done')) {
+            null => null,
+            final done => _output('done', done, outputFromJson),
+          },
+        ),
+        // Recorded before the split, so it may have been either: it reads as
+        // the one never safe to retry, with what it had done unknown.
+        _OutcomeKind.refused => StoppedPartway(
+          why: r.string('why'),
+          done: null,
+        ),
+      },
+    );
+  }
+
+  /// [json] read by [outputFromJson], a [JsonFieldException] it throws
+  /// named from [field]: `output.text`, not `text`.
+  static O _output<O>(
+    String field,
+    Object? json,
+    O Function(Object? json) outputFromJson,
+  ) {
+    try {
+      return outputFromJson(json);
+    } on JsonFieldException catch (e) {
+      throw JsonFieldException('$field.${e.field}', e.wanted);
+    }
+  }
+}
+
+/// Which [Outcome] an outcome's JSON holds, as its `kind` names it.
+enum _OutcomeKind {
+  ran('ran'),
+  nothingRan('nothingRan'),
+  stoppedPartway('stoppedPartway'),
+
+  /// Written before [NothingRan] and [StoppedPartway] were told apart; read,
+  /// never written.
+  refused('refused');
+
+  const _OutcomeKind(this.wire);
+
+  final String wire;
 }
 
 /// It ran, and gave [output].
@@ -14,6 +98,10 @@ final class Ran<O> extends Outcome<O> {
 /// trajectory was stopped, its inputs were bad or missing, or this machine
 /// has no driver for its program. [why] says which. An [Outcome] of every
 /// program, since [Never] is a subtype of every type.
+///
+/// A driver answers this only if nothing it did before stopping is still in
+/// the world. If something is, such as a folder made for a write that then
+/// failed, it undoes that first or answers [StoppedPartway].
 final class NothingRan extends Outcome<Never> {
   const NothingRan(this.why);
 
