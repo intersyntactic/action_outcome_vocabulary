@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.2.0
+
+- **Breaking:** `encodeOutcome` / `decodeOutcome` are gone. An `Outcome`
+  turns into JSON with its own `toJson(outputToJson)` and back with
+  `Outcome.fromJson(json, outputFromJson)`. The JSON it writes is the same
+  as 0.1.0's, so anything recorded still reads back.
+- **Breaking:** the decoder refuses a key that kind of outcome does not
+  have, such as a misspelt `whyy` or a `done` on a `nothingRan`, with a
+  `JsonFieldException` naming it. 0.1.0 ignored such keys. An error inside
+  the output names its path from the outcome: `output.text`.
+- **Breaking:** `ProgramMessage` (`Reported`, `Finished`) and
+  `encodeProgramMessage` / `decodeProgramMessage` are gone, with the driver
+  sockets they framed. A driver still on sockets stays on 0.1.
+- `NothingRan`'s doc says when a driver may answer it: only if nothing it
+  did before stopping is still in the world; otherwise it undoes that
+  first or answers `StoppedPartway`.
+- Depends on `checked_json` ^0.5.0.
+
 ## 0.1.0
 
 - `Outcome` (`Ran`, `NothingRan`, `StoppedPartway`), with

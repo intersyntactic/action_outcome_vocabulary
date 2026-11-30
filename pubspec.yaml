@@ -1,13 +1,15 @@
 name: is_outcome_vocabulary
 description: >-
-  What became of an action: it ran, nothing ran, or it stopped partway, and
-  the message that carries a driver's reports and then its outcome over a
-  wire, with their JSON.
-version: 0.1.0
+  What became of an action: it ran, nothing ran, or it stopped partway,
+  with its strict JSON.
+version: 0.2.0
 repository: https://github.com/intersyntactic/outcome_vocabulary
 
 environment:
   sdk: ^3.13.0
+
+dependencies:
+  checked_json: ^0.5.0
 
 dev_dependencies:
   analyzer: ^14.7.0
